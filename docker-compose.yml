@@ -1,0 +1,18 @@
+services:
+  prerollarr:
+    build: .
+    image: prerollarr:latest
+    container_name: prerollarr
+    ports:
+      - "7979:7979"
+    environment:
+      - TZ=America/New_York
+      - PUID=99
+      - PGID=100
+      - PLEX_URL=http://192.168.1.10:32400
+      - PLEX_TOKEN=
+      - PLEX_PREROLL_ROOT=/prerolls   # path of the same folder inside the Plex container
+    volumes:
+      - ./config:/config
+      - /mnt/user/media/prerolls:/prerolls:ro
+    restart: unless-stopped

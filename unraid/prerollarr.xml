@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Prerollarr</Name>
+  <Repository>ghcr.io/milo2491/prerollarr:latest</Repository>
+  <Registry>https://github.com/milo2491/prerollarr/pkgs/container/prerollarr</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/milo2491/prerollarr/issues</Support>
+  <Project>https://github.com/milo2491/prerollarr</Project>
+  <Overview>Automatically change your Plex movie pre-roll on a schedule: Christmas pre-rolls in December, horror in October, a late-night bumper after 11 PM. Build schedules from date ranges, weekdays and time windows, set priorities for overlaps and a default for everything else. Includes a calendar, 7-day timeline, file browser and holiday presets.</Overview>
+  <Category>MediaServer:Video Tools:</Category>
+  <WebUI>http://[IP]:[PORT:7979]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/milo2491/prerollarr/main/unraid/prerollarr.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/milo2491/prerollarr/main/app/static/icon.svg</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>Plex Media Server and a share containing your pre-roll videos, mounted into the Plex container too.</Requires>
+  <Config Name="WebUI Port" Target="7979" Default="7979" Mode="tcp" Description="Web interface port" Type="Port" Display="always" Required="true" Mask="false">7979</Config>
+  <Config Name="Config" Target="/config" Default="/mnt/user/appdata/prerollarr" Mode="rw" Description="Database and settings" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/prerollarr</Config>
+  <Config Name="Pre-rolls" Target="/prerolls" Default="/mnt/user/media/prerolls" Mode="ro" Description="Share containing your pre-roll videos (read-only is fine)" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/media/prerolls</Config>
+  <Config Name="Plex URL" Target="PLEX_URL" Default="http://192.168.1.10:32400" Mode="" Description="Initial Plex server URL (can be changed later in the web UI)" Type="Variable" Display="always" Required="false" Mask="false">http://192.168.1.10:32400</Config>
+  <Config Name="Plex Token" Target="PLEX_TOKEN" Default="" Mode="" Description="Initial X-Plex-Token (can be changed later in the web UI)" Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Pre-roll path inside Plex" Target="PLEX_PREROLL_ROOT" Default="/prerolls" Mode="" Description="Where the SAME pre-roll share is mounted inside your Plex container, e.g. /data/prerolls if Plex maps /mnt/user/media to /data" Type="Variable" Display="always" Required="false" Mask="false">/prerolls</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User ID to run as" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group ID to run as" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="Web UI username" Target="AUTH_USERNAME" Default="" Mode="" Description="Optional: enable basic auth" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Web UI password" Target="AUTH_PASSWORD" Default="" Mode="" Description="Optional: enable basic auth" Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Log level" Target="LOG_LEVEL" Default="INFO" Mode="" Description="DEBUG, INFO, WARNING, ERROR" Type="Variable" Display="advanced" Required="false" Mask="false">INFO</Config>
+</Container>

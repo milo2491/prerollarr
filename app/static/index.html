@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prerollarr</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="/static/icon.svg" alt=""> Prerollarr</div>
+    <div class="topbar-right">
+      <span id="clock" class="muted"></span>
+      <button class="btn btn-primary" id="applyBtn" title="Push the active pre-roll to Plex now">Apply now</button>
+    </div>
+  </header>
+
+  <nav class="sidebar">
+    <a href="#status" data-page="status" class="active">Status</a>
+    <a href="#schedules" data-page="schedules">Schedules</a>
+    <a href="#calendar" data-page="calendar">Calendar</a>
+    <a href="#history" data-page="history">History</a>
+    <a href="#settings" data-page="settings">Settings</a>
+  </nav>
+
+  <main>
+    <!-- STATUS -->
+    <section id="page-status" class="page">
+      <h1>Status</h1>
+      <div class="cards">
+        <div class="card">
+          <div class="card-label">Active schedule</div>
+          <div class="card-value" id="stActive">–</div>
+          <div class="muted" id="stMode"></div>
+        </div>
+        <div class="card">
+          <div class="card-label">Plex sync</div>
+          <div class="card-value" id="stSync">–</div>
+          <div class="muted" id="stLastCheck"></div>
+        </div>
+        <div class="card">
+          <div class="card-label">Scheduler</div>
+          <div class="card-value" id="stScheduler">–</div>
+          <div class="muted" id="stTz"></div>
+        </div>
+      </div>
+      <div id="stError" class="alert hidden"></div>
+      <h2>Current Plex value</h2>
+      <pre id="stValue" class="code"></pre>
+      <h2>Next 7 days</h2>
+      <div id="timeline" class="timeline"></div>
+    </section>
+
+    <!-- SCHEDULES -->
+    <section id="page-schedules" class="page hidden">
+      <div class="page-head">
+        <h1>Schedules</h1>
+        <div>
+          <select id="presetSelect" class="input inline">
+            <option value="">+ From preset…</option>
+          </select>
+          <button class="btn btn-primary" id="addSchedule">+ Add schedule</button>
+        </div>
+      </div>
+      <p class="muted">The highest-priority schedule that matches the current date, weekday and time wins. If nothing matches, the <a href="#settings">default pre-roll</a> is used.</p>
+      <table class="table">
+        <thead><tr><th></th><th>Name</th><th>When</th><th>Pre-rolls</th><th>Mode</th><th>Priority</th><th></th></tr></thead>
+        <tbody id="scheduleRows"></tbody>
+      </table>
+    </section>
+
+    <!-- CALENDAR -->
+    <section id="page-calendar" class="page hidden">
+      <div class="page-head">
+        <h1 id="calTitle">Calendar</h1>
+        <div>
+          <button class="btn" id="calPrev">‹</button>
+          <button class="btn" id="calToday">Today</button>
+          <button class="btn" id="calNext">›</button>
+        </div>
+      </div>
+      <div class="calendar" id="calendar"></div>
+      <div class="legend" id="calLegend"></div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="page-history" class="page hidden">
+      <h1>History</h1>
+      <table class="table">
+        <thead><tr><th>Time</th><th>Schedule</th><th>Status</th><th>Value</th></tr></thead>
+        <tbody id="historyRows"></tbody>
+      </table>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="page-settings" class="page hidden">
+      <h1>Settings</h1>
+      <form id="settingsForm" class="form">
+        <fieldset>
+          <legend>Plex</legend>
+          <label>Plex URL <input class="input" name="plex_url" placeholder="http://192.168.1.10:32400"></label>
+          <label>Plex token <input class="input" name="plex_token" type="password" autocomplete="off">
+            <small class="muted">Find it by viewing the XML of any item in Plex Web and copying <code>X-Plex-Token</code> from the URL.</small></label>
+          <label class="check"><input type="checkbox" name="plex_verify_ssl"> Verify SSL certificate</label>
+          <div class="row"><button type="button" class="btn" id="testPlex">Test connection</button><span id="testResult" class="muted"></span></div>
+        </fieldset>
+        <fieldset>
+          <legend>Path mapping</legend>
+          <p class="muted">Prerollarr and Plex often see the same folder under different paths. Paths sent to Plex are rewritten from the first prefix to the second.</p>
+          <label>Pre-roll folder in <b>this</b> container <input class="input" name="local_preroll_root" placeholder="/prerolls"></label>
+          <label>Same folder as seen by <b>Plex</b> <input class="input" name="plex_preroll_root" placeholder="/data/prerolls"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Scheduler</legend>
+          <label class="check"><input type="checkbox" name="scheduler_enabled"> Scheduler enabled</label>
+          <label>Check interval (seconds) <input class="input" type="number" min="15" max="3600" name="check_interval"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Default pre-roll (when no schedule matches)</legend>
+          <div id="defaultPaths" class="paths"></div>
+          <div class="row">
+            <button type="button" class="btn" id="defaultBrowse">Browse…</button>
+            <select class="input inline" name="default_mode">
+              <option value="random">Random (play one)</option>
+              <option value="sequential">Sequential (play all)</option>
+            </select>
+          </div>
+          <small class="muted">Leave empty to clear the pre-roll in Plex when nothing is scheduled.</small>
+        </fieldset>
+        <button class="btn btn-primary" type="submit">Save settings</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- SCHEDULE MODAL -->
+  <div class="modal hidden" id="scheduleModal">
+    <div class="modal-box">
+      <div class="modal-head"><h2 id="modalTitle">Schedule</h2><button class="btn-x" data-close>×</button></div>
+      <form id="scheduleForm" class="form">
+        <div class="grid2">
+          <label>Name <input class="input" name="name" required></label>
+          <label>Priority <input class="input" type="number" name="priority" value="0">
+            <small class="muted">Higher wins when schedules overlap</small></label>
+        </div>
+        <div class="grid2">
+          <label class="check"><input type="checkbox" name="enabled" checked> Enabled</label>
+          <label>Color <input type="color" name="color" value="#35c5f4"></label>
+        </div>
+
+        <fieldset>
+          <legend>Date range <small class="muted">(optional)</small></legend>
+          <label class="check"><input type="checkbox" name="yearly" checked> Repeat every year</label>
+          <div class="grid2 yearly-only">
+            <label>From <span class="md"><select class="input" name="sm"></select><input class="input" type="number" min="1" max="31" name="sd" placeholder="day"></span></label>
+            <label>To <span class="md"><select class="input" name="em"></select><input class="input" type="number" min="1" max="31" name="ed" placeholder="day"></span></label>
+          </div>
+          <div class="grid2 once-only hidden">
+            <label>From <input class="input" type="date" name="start_full"></label>
+            <label>To <input class="input" type="date" name="end_full"></label>
+          </div>
+          <small class="muted">Ranges may wrap over New Year (e.g. Dec 26 → Jan 2). Leave empty for any date.</small>
+        </fieldset>
+
+        <fieldset>
+          <legend>Days of week <small class="muted">(none selected = every day)</small></legend>
+          <div class="chips" id="dowChips"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Time window <small class="muted">(optional)</small></legend>
+          <div class="grid2">
+            <label>From <input class="input" type="time" name="start_time"></label>
+            <label>To <input class="input" type="time" name="end_time"></label>
+          </div>
+          <small class="muted">Windows may cross midnight (22:00 → 02:00 counts as the day it started).</small>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pre-roll videos</legend>
+          <div id="schedPaths" class="paths"></div>
+          <div class="row">
+            <button type="button" class="btn" id="schedBrowse">Browse…</button>
+            <select class="input inline" name="mode">
+              <option value="random">Random (play one)</option>
+              <option value="sequential">Sequential (play all)</option>
+            </select>
+            <button type="button" class="btn" id="schedPreview">Preview</button>
+          </div>
+          <small class="muted">Picking a folder includes every video in it, and files you add to it later are picked up automatically.</small>
+          <pre id="previewOut" class="code hidden"></pre>
+        </fieldset>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-danger hidden" id="deleteSchedule">Delete</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BROWSER MODAL -->
+  <div class="modal hidden" id="browserModal">
+    <div class="modal-box small">
+      <div class="modal-head"><h2>Select pre-rolls</h2><button class="btn-x" data-close>×</button></div>
+      <div class="crumbs" id="crumbs"></div>
+      <ul class="browser" id="browserList"></ul>
+      <div class="modal-foot">
+        <button class="btn" id="selectFolder">Add this whole folder</button>
+        <span class="spacer"></span>
+        <button class="btn" data-close>Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
